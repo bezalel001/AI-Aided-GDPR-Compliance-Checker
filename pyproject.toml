@@ -1,12 +1,29 @@
 [project]
 name = "ai-aided-compliance-checker"
 version = "0.1.0"
-description = "Add your description here"
+description = "AI-aided explainable compliance checker for GDPR transparency requirements."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "fastapi>=0.124.0",
     "ipykernel>=7.2.0",
     "matplotlib>=3.10.8",
     "pandas>=3.0.1",
+    "pydantic-settings>=2.12.0",
     "seaborn>=0.13.2",
+    "uvicorn[standard]>=0.38.0",
 ]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.0.2",
+    "ruff>=0.14.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
