@@ -22,6 +22,7 @@ Evidence document endpoints:
 
 ```bash
 curl http://localhost:8000/api/v1/evidence-documents
+curl http://localhost:8000/api/v1/evidence-documents/{evidence_document_id}/chunks
 ```
 
 Run backend checks:

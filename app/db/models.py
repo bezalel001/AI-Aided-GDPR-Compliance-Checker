@@ -26,6 +26,11 @@ class EvidenceDocumentModel(Base):
         cascade="all, delete-orphan",
         order_by="EvidenceParagraphModel.index",
     )
+    chunks: Mapped[list["EvidenceChunkModel"]] = relationship(
+        back_populates="evidence_document",
+        cascade="all, delete-orphan",
+        order_by="EvidenceChunkModel.index",
+    )
 
     @property
     def paragraph_count(self) -> int:
@@ -47,3 +52,24 @@ class EvidenceParagraphModel(Base):
     text: Mapped[str] = mapped_column(Text, nullable=False)
 
     evidence_document: Mapped[EvidenceDocumentModel] = relationship(back_populates="paragraphs")
+
+
+class EvidenceChunkModel(Base):
+    __tablename__ = "evidence_chunks"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    evidence_document_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("evidence_documents.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    chunk_id: Mapped[str] = mapped_column(String(20), nullable=False)
+    index: Mapped[int] = mapped_column(Integer, nullable=False)
+    start_paragraph_id: Mapped[str] = mapped_column(String(20), nullable=False)
+    end_paragraph_id: Mapped[str] = mapped_column(String(20), nullable=False)
+    start_paragraph_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    end_paragraph_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+
+    evidence_document: Mapped[EvidenceDocumentModel] = relationship(back_populates="chunks")

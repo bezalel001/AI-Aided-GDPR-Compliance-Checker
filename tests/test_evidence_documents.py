@@ -1,50 +1,13 @@
-from collections.abc import Generator
 from io import BytesIO
 
-import pytest
 from fastapi.testclient import TestClient
 from reportlab.pdfgen import canvas
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
 
-from app.db.base import Base
-from app.db.session import get_db
-from app.main import create_app
 from app.services.evidence_documents import (
-    clear_evidence_documents,
     extract_pdf_text,
     normalize_text,
     split_paragraphs,
 )
-
-
-@pytest.fixture
-def client() -> Generator[TestClient]:
-    engine = create_engine(
-        "sqlite+pysqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-    Base.metadata.create_all(bind=engine)
-
-    def override_get_db() -> Generator[Session]:
-        db = TestingSessionLocal()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app = create_app(init_database=False)
-    app.dependency_overrides[get_db] = override_get_db
-
-    with TestClient(app) as test_client:
-        with TestingSessionLocal() as db:
-            clear_evidence_documents(db)
-        yield test_client
-
-    app.dependency_overrides.clear()
 
 
 def make_pdf_bytes(text: str) -> bytes:
@@ -152,7 +115,13 @@ def test_upload_evidence_document_endpoint_rejects_unsupported_file(
 ) -> None:
     response = client.post(
         "/api/v1/evidence-documents/upload",
-        files={"file": ("notice.docx", b"doc", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={
+            "file": (
+                "notice.docx",
+                b"doc",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
     )
 
     assert response.status_code == 415

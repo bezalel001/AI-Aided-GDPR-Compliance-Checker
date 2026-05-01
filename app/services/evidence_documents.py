@@ -6,7 +6,7 @@ from pypdf import PdfReader
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.db.models import EvidenceDocumentModel, EvidenceParagraphModel
+from app.db.models import EvidenceChunkModel, EvidenceDocumentModel, EvidenceParagraphModel
 from app.schemas.evidence_document import EvidenceDocumentSourceType, EvidenceParagraph
 
 
@@ -99,6 +99,7 @@ def get_evidence_document(db: Session, evidence_document_id: UUID) -> EvidenceDo
 
 
 def clear_evidence_documents(db: Session) -> None:
+    db.query(EvidenceChunkModel).delete()
     db.query(EvidenceParagraphModel).delete()
     db.query(EvidenceDocumentModel).delete()
     db.commit()
