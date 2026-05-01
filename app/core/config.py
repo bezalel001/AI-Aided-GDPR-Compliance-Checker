@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     environment: str = "local"
     api_prefix: str = "/api/v1"
     requirements_csv_path: str = "data/gdpr_requirements.csv"
+    database_url: str = (
+        "postgresql+psycopg://compliance_checker:compliance_checker@localhost:5432/"
+        "compliance_checker"
+    )
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
     model_config = SettingsConfigDict(

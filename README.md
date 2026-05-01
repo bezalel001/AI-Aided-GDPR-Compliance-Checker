@@ -1,5 +1,11 @@
 ## Backend
 
+Start the local PostgreSQL database:
+
+```bash
+docker compose up -d postgres
+```
+
 Run the FastAPI backend locally:
 
 ```bash
@@ -10,6 +16,12 @@ Health check:
 
 ```bash
 curl http://localhost:8000/api/v1/health
+```
+
+Evidence document endpoints:
+
+```bash
+curl http://localhost:8000/api/v1/evidence-documents
 ```
 
 Run backend checks:
