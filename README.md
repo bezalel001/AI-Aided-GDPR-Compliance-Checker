@@ -1,14 +1,25 @@
+## Project Structure
+
+```text
+backend/   FastAPI API, GDPR requirement data, PostgreSQL config, backend tests
+frontend/  React/Vite TypeScript UI
+docs/      Thesis design artefacts and generated figures
+scripts/   Diagram generation utilities
+```
+
 ## Backend
 
 Start the local PostgreSQL database:
 
 ```bash
+cd backend
 docker compose up -d postgres
 ```
 
 Run the FastAPI backend locally:
 
 ```bash
+cd backend
 uv run uvicorn app.main:app --reload
 ```
 
@@ -43,6 +54,7 @@ curl http://localhost:8000/api/v1/analysis-runs/{analysis_run_id}/report
 Run backend checks:
 
 ```bash
+cd backend
 uv run pytest
 uv run ruff check .
 ```

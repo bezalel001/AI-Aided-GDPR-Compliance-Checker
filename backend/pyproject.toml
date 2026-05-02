@@ -2,7 +2,7 @@
 name = "ai-aided-compliance-checker"
 version = "0.1.0"
 description = "AI-aided explainable compliance checker for GDPR transparency requirements."
-readme = "README.md"
+readme = "../README.md"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]>=0.124.0",
