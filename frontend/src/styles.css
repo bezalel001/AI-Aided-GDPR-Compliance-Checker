@@ -450,6 +450,11 @@ textarea:focus {
   align-items: flex-start;
 }
 
+.report-header p {
+  margin: 0.5rem 0 0;
+  color: #687069;
+}
+
 .report-header h2 {
   margin: 0;
   color: #193f36;
@@ -458,12 +463,33 @@ textarea:focus {
   letter-spacing: -0.04em;
 }
 
-.model-chip {
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: flex-end;
+}
+
+.report-actions button {
+  width: auto;
+  padding: 0.7rem 1rem;
+  box-shadow: none;
+}
+
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.report-meta span {
   border-radius: 999px;
   padding: 0.7rem 1rem;
   color: #193f36;
   background: rgba(25, 63, 54, 0.1);
   font-weight: 850;
+  overflow-wrap: anywhere;
 }
 
 .summary-grid {
@@ -508,6 +534,54 @@ textarea:focus {
   gap: 1rem;
 }
 
+.report-section {
+  margin-bottom: 1rem;
+}
+
+.section-heading {
+  margin-bottom: 0.9rem;
+}
+
+.section-heading p {
+  margin: 0.25rem 0 0;
+  color: #687069;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 44rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid rgba(25, 33, 28, 0.12);
+  padding: 0.85rem 0.65rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: #687069;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+td strong,
+td span {
+  display: block;
+}
+
+td span:not(.verdict) {
+  margin-top: 0.2rem;
+  color: #687069;
+}
+
 .gap-item,
 .judgment-card {
   border-top: 1px solid rgba(25, 33, 28, 0.12);
@@ -539,6 +613,13 @@ textarea:focus {
   line-height: 1.55;
 }
 
+.missing-list {
+  border-radius: 1rem;
+  padding: 0.85rem 1rem 0.85rem 2rem;
+  color: #752313;
+  background: rgba(216, 85, 35, 0.11);
+}
+
 .verdict-supported {
   background: #3f8a5b;
 }
@@ -556,12 +637,18 @@ textarea:focus {
 }
 
 blockquote {
+  display: grid;
+  gap: 0.45rem;
   margin: 0.8rem 0 0;
   border-left: 4px solid #d85523;
   padding: 0.75rem 1rem;
   color: #38423c;
   background: rgba(255, 252, 244, 0.82);
   line-height: 1.5;
+}
+
+blockquote span {
+  white-space: pre-wrap;
 }
 
 @media (max-width: 980px) {
@@ -590,5 +677,37 @@ blockquote {
   .report-header,
   .judgment-card > div {
     display: grid;
+  }
+
+  .report-actions {
+    justify-content: stretch;
+  }
+
+  .report-actions button {
+    width: 100%;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .hero,
+  .workspace,
+  .report-actions {
+    display: none;
+  }
+
+  .app-shell {
+    width: 100%;
+    padding: 0;
+  }
+
+  .report,
+  .panel {
+    box-shadow: none;
+    border-color: #ddd;
+    background: #fff;
   }
 }

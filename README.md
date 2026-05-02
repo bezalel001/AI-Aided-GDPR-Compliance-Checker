@@ -77,3 +77,4 @@ npm run dev
 
 The UI expects the backend at `http://localhost:8000/api/v1` by default. To override it,
 create `frontend/.env` from `frontend/.env.example` and change `VITE_API_BASE_URL`.
+Reports can be copied as Markdown, downloaded as Markdown, or printed/saved as PDF from the browser.

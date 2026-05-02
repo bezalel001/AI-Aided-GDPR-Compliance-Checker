@@ -8,6 +8,7 @@ import {
   fetchRequirements,
   uploadEvidenceDocument,
 } from "./api";
+import { buildReportMarkdown, downloadMarkdown, formatVerdict } from "./reportExport";
 import type {
   AnalysisReport,
   AnalysisRunListItem,
@@ -406,16 +407,48 @@ function formatDateTime(value: string): string {
 }
 
 function ReportView({ report }: { report: AnalysisReport }) {
+  const [copyStatus, setCopyStatus] = useState("Copy Markdown");
+  const markdown = buildReportMarkdown(report);
+
+  async function copyReport() {
+    await navigator.clipboard.writeText(markdown);
+    setCopyStatus("Copied");
+    window.setTimeout(() => setCopyStatus("Copy Markdown"), 1600);
+  }
+
+  function downloadReport() {
+    downloadMarkdown(`gdpr-analysis-${report.analysis_run_id}.md`, markdown);
+  }
+
   return (
     <section className="report">
       <div className="report-header">
         <div>
           <p className="eyebrow">Stored Report</p>
           <h2>{report.coverage_percent}% weighted coverage</h2>
+          <p>
+            {report.requirement_count} requirements checked · {report.gap_count} gaps found · run
+            created {formatDateTime(report.created_at)}
+          </p>
         </div>
-        <div className="model-chip">
-          {report.llm_model} · {report.prompt_version}
+        <div className="report-actions">
+          <button onClick={copyReport} type="button">
+            {copyStatus}
+          </button>
+          <button onClick={downloadReport} type="button">
+            Download Markdown
+          </button>
+          <button onClick={() => window.print()} type="button">
+            Print / Save PDF
+          </button>
         </div>
+      </div>
+
+      <div className="report-meta">
+        <span>LLM: {report.llm_model}</span>
+        <span>Embeddings: {report.embedding_model}</span>
+        <span>Prompt: {report.prompt_version}</span>
+        <span>Run ID: {report.analysis_run_id}</span>
       </div>
 
       <div className="summary-grid">
@@ -425,9 +458,50 @@ function ReportView({ report }: { report: AnalysisReport }) {
         <Metric label="Unclear" value={report.verdict_summary.unclear} tone="blue" />
       </div>
 
+      <section className="panel report-section">
+        <div className="section-heading">
+          <h3>Requirement Results</h3>
+          <p>Each row is one GDPR transparency checkpoint judged against retrieved evidence.</p>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Requirement</th>
+                <th>Article</th>
+                <th>Verdict</th>
+                <th>Confidence</th>
+                <th>Citations</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.judgments.map((judgment) => (
+                <tr key={judgment.requirement_code}>
+                  <td>
+                    <strong>{judgment.requirement_code}</strong>
+                    <span>{judgment.requirement_title}</span>
+                  </td>
+                  <td>{judgment.article_ref}</td>
+                  <td>
+                    <span className={`verdict verdict-${judgment.verdict}`}>
+                      {formatVerdict(judgment.verdict)}
+                    </span>
+                  </td>
+                  <td>{Math.round(judgment.confidence * 100)}%</td>
+                  <td>{judgment.citations.length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <div className="report-columns">
         <section className="panel">
-          <h3>Gap List</h3>
+          <div className="section-heading">
+            <h3>Gap Checklist</h3>
+            <p>Items to fix or manually review before relying on the notice.</p>
+          </div>
           {report.gaps.length === 0 ? (
             <p className="muted">No gaps found in this run.</p>
           ) : (
@@ -436,7 +510,7 @@ function ReportView({ report }: { report: AnalysisReport }) {
                 <strong>
                   {gap.requirement_code} · {gap.requirement_title}
                 </strong>
-                <span>{gap.verdict.replace("_", " ")}</span>
+                <span>{formatVerdict(gap.verdict)}</span>
                 <ul>
                   {gap.missing_info.map((item) => (
                     <li key={item}>{item}</li>
@@ -448,7 +522,10 @@ function ReportView({ report }: { report: AnalysisReport }) {
         </section>
 
         <section className="panel">
-          <h3>Judgments and Citations</h3>
+          <div className="section-heading">
+            <h3>Judgments and Citations</h3>
+            <p>Explanations are grounded in the exact evidence chunks cited below.</p>
+          </div>
           {report.judgments.map((judgment) => (
             <article className="judgment-card" key={judgment.requirement_code}>
               <div>
@@ -456,13 +533,23 @@ function ReportView({ report }: { report: AnalysisReport }) {
                   {judgment.requirement_code} · {judgment.requirement_title}
                 </strong>
                 <span className={`verdict verdict-${judgment.verdict}`}>
-                  {judgment.verdict.replace("_", " ")}
+                  {formatVerdict(judgment.verdict)}
                 </span>
               </div>
               <p>{judgment.explanation}</p>
+              {judgment.missing_info.length > 0 ? (
+                <ul className="missing-list">
+                  {judgment.missing_info.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : null}
               {judgment.citations.map((citation) => (
                 <blockquote key={citation.chunk_id}>
-                  <strong>{citation.chunk_id}</strong> {citation.text}
+                  <strong>
+                    {citation.chunk_id} · paragraphs {citation.paragraph_ids.join(", ")}
+                  </strong>
+                  <span>{citation.text}</span>
                 </blockquote>
               ))}
             </article>
