@@ -46,3 +46,21 @@ Run backend checks:
 uv run pytest
 uv run ruff check .
 ```
+
+## Frontend
+
+Install the React app dependencies:
+
+```bash
+cd frontend
+npm install
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+The UI expects the backend at `http://localhost:8000/api/v1` by default. To override it,
+create `frontend/.env` from `frontend/.env.example` and change `VITE_API_BASE_URL`.
