@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.evidence_chunks import router as evidence_chunks_router
 from app.api.routes.evidence_documents import router as evidence_documents_router
 from app.api.routes.health import router as health_router
+from app.api.routes.judgments import router as judgments_router
 from app.api.routes.requirements import router as requirements_router
 from app.api.routes.retrieval import router as retrieval_router
 from app.core.config import settings
@@ -45,6 +46,7 @@ def create_app(*, init_database: bool = True) -> FastAPI:
     app.include_router(evidence_documents_router, prefix=settings.api_prefix)
     app.include_router(evidence_chunks_router, prefix=settings.api_prefix)
     app.include_router(retrieval_router, prefix=settings.api_prefix)
+    app.include_router(judgments_router, prefix=settings.api_prefix)
     return app
 
 

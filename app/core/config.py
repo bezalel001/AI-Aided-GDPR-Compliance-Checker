@@ -11,6 +11,10 @@ class Settings(BaseSettings):
         "postgresql+psycopg://compliance_checker:compliance_checker@localhost:5432/"
         "compliance_checker"
     )
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "gemma2:2b"
+    ollama_timeout_seconds: float = 300.0
+    judge_prompt_version: str = "judge_v1"
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
     model_config = SettingsConfigDict(

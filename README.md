@@ -12,6 +12,13 @@ Run the FastAPI backend locally:
 uv run uvicorn app.main:app --reload
 ```
 
+For local LLM judging, make sure Ollama is running and the configured model is available:
+
+```bash
+ollama serve
+ollama pull gemma2:2b
+```
+
 Health check:
 
 ```bash
@@ -24,6 +31,9 @@ Evidence document endpoints:
 curl http://localhost:8000/api/v1/evidence-documents
 curl http://localhost:8000/api/v1/evidence-documents/{evidence_document_id}/chunks
 curl http://localhost:8000/api/v1/evidence-documents/{evidence_document_id}/retrieval/A13-11
+curl -X POST http://localhost:8000/api/v1/evidence-documents/{evidence_document_id}/judgments/A13-11 \
+  -H "Content-Type: application/json" \
+  -d '{"top_k": 3}'
 ```
 
 Run backend checks:
