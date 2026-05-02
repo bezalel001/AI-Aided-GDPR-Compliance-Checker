@@ -37,6 +37,7 @@ curl -X POST http://localhost:8000/api/v1/evidence-documents/{evidence_document_
 curl -X POST http://localhost:8000/api/v1/analysis-runs \
   -H "Content-Type: application/json" \
   -d '{"evidence_document_id": "{evidence_document_id}", "requirement_codes": ["A13-11"], "top_k": 3}'
+curl http://localhost:8000/api/v1/analysis-runs/{analysis_run_id}/report
 ```
 
 Run backend checks:

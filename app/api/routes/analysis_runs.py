@@ -9,6 +9,7 @@ from app.schemas.analysis_run import (
     AnalysisRunResponse,
     AnalysisRunResultResponse,
 )
+from app.schemas.report import AnalysisReportResponse
 from app.services.analysis_runs import (
     AnalysisRunError,
     create_analysis_run,
@@ -18,6 +19,7 @@ from app.services.analysis_runs import (
 )
 from app.services.judging import JudgeError
 from app.services.ollama import OllamaError
+from app.services.reports import build_analysis_report
 from app.services.retrieval import RetrievalError
 
 router = APIRouter(prefix="/analysis-runs", tags=["analysis_runs"])
@@ -68,3 +70,14 @@ def retrieve_analysis_run_results(
     if run is None:
         raise HTTPException(status_code=404, detail="Analysis run not found")
     return to_analysis_run_result_response(run)
+
+
+@router.get("/{run_id}/report", response_model=AnalysisReportResponse)
+def retrieve_analysis_report(
+    run_id: UUID,
+    db: Session = Depends(get_db),
+) -> AnalysisReportResponse:
+    run = get_analysis_run(db, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Analysis run not found")
+    return build_analysis_report(run)

@@ -99,9 +99,33 @@ Evidence chunks:
 def parse_judge_output(raw_output: str) -> JudgeModelOutput:
     try:
         payload = json.loads(raw_output)
+        payload = normalize_judge_payload(payload)
         return JudgeModelOutput.model_validate(payload)
     except (json.JSONDecodeError, ValidationError) as exc:
         raise JudgeError(f"Judge returned invalid JSON: {exc}") from exc
+
+
+def normalize_judge_payload(payload):
+    if not isinstance(payload, dict):
+        return payload
+
+    normalized = dict(payload)
+    normalized["missing_info"] = _normalize_string_list(normalized.get("missing_info"))
+    normalized["evidence_chunk_ids"] = _normalize_string_list(
+        normalized.get("evidence_chunk_ids")
+    )
+    return normalized
+
+
+def _normalize_string_list(value) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        stripped = value.strip()
+        return [stripped] if stripped else []
+    if isinstance(value, list):
+        return value
+    return value
 
 
 def validate_citations(

@@ -75,6 +75,40 @@ def test_parse_judge_output_validates_json_shape() -> None:
     assert output.evidence_chunk_ids == ["c0001"]
 
 
+def test_parse_judge_output_normalizes_string_lists() -> None:
+    output = parse_judge_output(
+        """
+        {
+          "verdict": "unclear",
+          "evidence_chunk_ids": "c0001",
+          "explanation": "The evidence is not specific enough.",
+          "missing_info": "Add the missing transparency information.",
+          "confidence": 0.45
+        }
+        """
+    )
+
+    assert output.evidence_chunk_ids == ["c0001"]
+    assert output.missing_info == ["Add the missing transparency information."]
+
+
+def test_parse_judge_output_normalizes_null_lists() -> None:
+    output = parse_judge_output(
+        """
+        {
+          "verdict": "not_supported",
+          "evidence_chunk_ids": null,
+          "explanation": "No matching evidence was provided.",
+          "missing_info": null,
+          "confidence": 0.74
+        }
+        """
+    )
+
+    assert output.evidence_chunk_ids == []
+    assert output.missing_info == []
+
+
 def test_parse_judge_output_rejects_invalid_json() -> None:
     try:
         parse_judge_output("not json")
