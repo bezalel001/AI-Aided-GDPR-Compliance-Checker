@@ -1,4 +1,5 @@
 import json
+from dataclasses import dataclass
 from typing import Protocol
 
 from pydantic import ValidationError
@@ -27,6 +28,14 @@ _judge_client_override: JudgeClient | None = None
 def set_judge_client_override(client: JudgeClient | None) -> None:
     global _judge_client_override
     _judge_client_override = client
+
+
+@dataclass(frozen=True)
+class JudgeExecution:
+    output: JudgeModelOutput
+    raw_output: str
+    model_name: str
+    prompt_version: str
 
 
 def build_judge_prompt(
@@ -111,6 +120,26 @@ def validate_citations(
         raise JudgeError(f"{output.verdict} verdict must cite evidence chunks")
 
 
+def execute_judge(
+    *,
+    requirement: Requirement,
+    retrieval_result: RequirementRetrievalResult,
+    client: JudgeClient | None = None,
+) -> JudgeExecution:
+    judge_client = client or _judge_client_override or OllamaClient()
+    prompt = build_judge_prompt(requirement=requirement, retrieval_result=retrieval_result)
+    raw_output = judge_client.generate_json(prompt)
+    output = parse_judge_output(raw_output)
+    validate_citations(output=output, retrieved_chunks=retrieval_result.chunks)
+
+    return JudgeExecution(
+        output=output,
+        raw_output=raw_output,
+        model_name=judge_client.model,
+        prompt_version=settings.judge_prompt_version,
+    )
+
+
 def judge_requirement(
     *,
     evidence_document_id,
@@ -118,11 +147,12 @@ def judge_requirement(
     retrieval_result: RequirementRetrievalResult,
     client: JudgeClient | None = None,
 ) -> RequirementJudgmentResponse:
-    judge_client = client or _judge_client_override or OllamaClient()
-    prompt = build_judge_prompt(requirement=requirement, retrieval_result=retrieval_result)
-    raw_output = judge_client.generate_json(prompt)
-    output = parse_judge_output(raw_output)
-    validate_citations(output=output, retrieved_chunks=retrieval_result.chunks)
+    execution = execute_judge(
+        requirement=requirement,
+        retrieval_result=retrieval_result,
+        client=client,
+    )
+    output = execution.output
 
     cited_chunks = [
         chunk for chunk in retrieval_result.chunks if chunk.chunk_id in output.evidence_chunk_ids
@@ -138,6 +168,6 @@ def judge_requirement(
         explanation=output.explanation,
         missing_info=output.missing_info,
         confidence=output.confidence,
-        model_name=judge_client.model,
-        prompt_version=settings.judge_prompt_version,
+        model_name=execution.model_name,
+        prompt_version=execution.prompt_version,
     )

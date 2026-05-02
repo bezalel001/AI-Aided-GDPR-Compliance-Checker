@@ -5,6 +5,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.analysis_runs import router as analysis_runs_router
 from app.api.routes.evidence_chunks import router as evidence_chunks_router
 from app.api.routes.evidence_documents import router as evidence_documents_router
 from app.api.routes.health import router as health_router
@@ -47,6 +48,7 @@ def create_app(*, init_database: bool = True) -> FastAPI:
     app.include_router(evidence_chunks_router, prefix=settings.api_prefix)
     app.include_router(retrieval_router, prefix=settings.api_prefix)
     app.include_router(judgments_router, prefix=settings.api_prefix)
+    app.include_router(analysis_runs_router, prefix=settings.api_prefix)
     return app
 
 
