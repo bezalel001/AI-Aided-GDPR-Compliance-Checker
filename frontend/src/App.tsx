@@ -1,12 +1,13 @@
-import { FormEvent, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import {
   createAnalysisRun,
   createEvidenceChunks,
   createEvidenceDocument,
   fetchAnalysisReport,
   fetchRequirements,
+  uploadEvidenceDocument,
 } from "./api";
-import type { AnalysisReport, Requirement } from "./types";
+import type { AnalysisReport, EvidenceDocument, Requirement } from "./types";
 
 const defaultNotice = `Controller
 
@@ -25,12 +26,16 @@ Rights
 You can request access, correction, deletion, restriction, portability, and object to processing.`;
 
 const defaultRequirementCodes = ["A13-01", "A13-02", "A13-11"];
+type InputMode = "paste" | "upload";
 
 function App() {
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [selectedCodes, setSelectedCodes] = useState<string[]>(defaultRequirementCodes);
+  const [inputMode, setInputMode] = useState<InputMode>("paste");
   const [title, setTitle] = useState("ExampleCo Privacy Notice");
   const [noticeText, setNoticeText] = useState(defaultNotice);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [ingestedDocument, setIngestedDocument] = useState<EvidenceDocument | null>(null);
   const [chunkSize, setChunkSize] = useState(2);
   const [overlap, setOverlap] = useState(1);
   const [topK, setTopK] = useState(5);
@@ -49,11 +54,16 @@ function App() {
     event.preventDefault();
     setError(null);
     setReport(null);
+    setIngestedDocument(null);
     setIsRunning(true);
 
     try {
       setStatusMessage("Saving evidence document...");
-      const document = await createEvidenceDocument({ title, text: noticeText });
+      const document =
+        inputMode === "upload"
+          ? await createUploadedEvidenceDocument(selectedFile)
+          : await createEvidenceDocument({ title, text: noticeText });
+      setIngestedDocument(document);
 
       setStatusMessage("Creating evidence chunks...");
       await createEvidenceChunks(document.id, { chunk_size: chunkSize, overlap });
@@ -84,6 +94,15 @@ function App() {
     );
   }
 
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    setSelectedFile(event.target.files?.[0] ?? null);
+  }
+
+  const canRun =
+    selectedCodes.length > 0 &&
+    !isRunning &&
+    (inputMode === "upload" ? selectedFile !== null : noticeText.trim().length > 0);
+
   return (
     <main className="app-shell">
       <section className="hero">
@@ -107,24 +126,68 @@ function App() {
             <span>1</span>
             <div>
               <h2>Evidence Document</h2>
-              <p>Paste a privacy notice or product policy text.</p>
+              <p>Paste text or upload a PDF/TXT privacy notice.</p>
             </div>
           </div>
 
-          <label>
-            Document title
-            <input value={title} onChange={(event) => setTitle(event.target.value)} required />
-          </label>
+          <div className="mode-switch" role="tablist" aria-label="Evidence input mode">
+            <button
+              className={inputMode === "paste" ? "active" : ""}
+              onClick={() => setInputMode("paste")}
+              type="button"
+            >
+              Paste Text
+            </button>
+            <button
+              className={inputMode === "upload" ? "active" : ""}
+              onClick={() => setInputMode("upload")}
+              type="button"
+            >
+              Upload PDF/TXT
+            </button>
+          </div>
 
-          <label>
-            Notice text
-            <textarea
-              value={noticeText}
-              onChange={(event) => setNoticeText(event.target.value)}
-              rows={15}
-              required
-            />
-          </label>
+          {inputMode === "paste" ? (
+            <>
+              <label>
+                Document title
+                <input value={title} onChange={(event) => setTitle(event.target.value)} required />
+              </label>
+
+              <label>
+                Notice text
+                <textarea
+                  value={noticeText}
+                  onChange={(event) => setNoticeText(event.target.value)}
+                  rows={15}
+                  required
+                />
+              </label>
+            </>
+          ) : (
+            <div className="upload-dropzone">
+              <label>
+                Privacy notice file
+                <input
+                  accept=".pdf,.txt,application/pdf,text/plain"
+                  type="file"
+                  onChange={handleFileChange}
+                />
+              </label>
+              <p>
+                Supported formats: PDF and UTF-8 plain text. The backend extracts text and assigns
+                stable paragraph IDs before chunking.
+              </p>
+              {selectedFile ? (
+                <div className="file-chip">
+                  <strong>{selectedFile.name}</strong>
+                  <span>{formatFileSize(selectedFile.size)}</span>
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {ingestedDocument ? <IngestionSummary document={ingestedDocument} /> : null}
         </section>
 
         <section className="panel controls-panel">
@@ -187,7 +250,7 @@ function App() {
 
           {error ? <div className="error-box">{error}</div> : null}
 
-          <button disabled={isRunning || selectedCodes.length === 0} type="submit">
+          <button disabled={!canRun} type="submit">
             {isRunning ? "Running local analysis..." : "Run Analysis"}
           </button>
         </section>
@@ -196,6 +259,46 @@ function App() {
       {report ? <ReportView report={report} /> : null}
     </main>
   );
+}
+
+async function createUploadedEvidenceDocument(file: File | null): Promise<EvidenceDocument> {
+  if (!file) {
+    throw new Error("Choose a PDF or text file before running the analysis.");
+  }
+  return uploadEvidenceDocument(file);
+}
+
+function IngestionSummary({ document }: { document: EvidenceDocument }) {
+  return (
+    <aside className="ingestion-summary">
+      <span>Ingested document</span>
+      <strong>{document.title}</strong>
+      <dl>
+        <div>
+          <dt>Source</dt>
+          <dd>{document.source_type.replace("_", " ")}</dd>
+        </div>
+        <div>
+          <dt>Paragraphs</dt>
+          <dd>{document.paragraph_count}</dd>
+        </div>
+        <div>
+          <dt>Document ID</dt>
+          <dd>{document.id}</dd>
+        </div>
+      </dl>
+    </aside>
+  );
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function ReportView({ report }: { report: AnalysisReport }) {

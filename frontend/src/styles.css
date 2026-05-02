@@ -52,6 +52,10 @@ button:not(:disabled):hover {
   box-shadow: 0 1.2rem 2.4rem rgba(25, 63, 54, 0.3);
 }
 
+button.active {
+  background: #d85523;
+}
+
 label {
   display: grid;
   gap: 0.45rem;
@@ -167,6 +171,109 @@ textarea:focus {
 .controls-panel {
   display: grid;
   gap: 1rem;
+}
+
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  border-radius: 999px;
+  padding: 0.35rem;
+  background: rgba(25, 63, 54, 0.08);
+}
+
+.mode-switch button {
+  box-shadow: none;
+  background: transparent;
+  color: #193f36;
+}
+
+.mode-switch button.active {
+  color: #fff8ea;
+  background: #d85523;
+}
+
+.upload-dropzone {
+  display: grid;
+  gap: 1rem;
+  border: 1px dashed rgba(25, 63, 54, 0.38);
+  border-radius: 1.4rem;
+  padding: 1.2rem;
+  background:
+    linear-gradient(135deg, rgba(255, 252, 244, 0.86), rgba(255, 252, 244, 0.42)),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(25, 63, 54, 0.04) 0,
+      rgba(25, 63, 54, 0.04) 0.45rem,
+      transparent 0.45rem,
+      transparent 0.9rem
+    );
+}
+
+.upload-dropzone p {
+  margin: 0;
+  color: #687069;
+  line-height: 1.55;
+}
+
+.file-chip,
+.ingestion-summary {
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  background: rgba(25, 63, 54, 0.1);
+}
+
+.file-chip {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #193f36;
+}
+
+.file-chip span {
+  color: #687069;
+  font-weight: 850;
+}
+
+.ingestion-summary {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.ingestion-summary > span {
+  color: #ad4a22;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ingestion-summary strong {
+  color: #193f36;
+}
+
+.ingestion-summary dl {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.ingestion-summary dl div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.ingestion-summary dt {
+  color: #687069;
+  font-weight: 850;
+}
+
+.ingestion-summary dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #38423c;
 }
 
 .panel-heading {

@@ -43,6 +43,23 @@ export async function createEvidenceDocument(payload: {
   });
 }
 
+export async function uploadEvidenceDocument(file: File): Promise<EvidenceDocument> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${API_BASE_URL}/evidence-documents/upload`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const message = await readErrorMessage(response);
+    throw new Error(message);
+  }
+
+  return response.json() as Promise<EvidenceDocument>;
+}
+
 export async function createEvidenceChunks(
   evidenceDocumentId: string,
   payload: { chunk_size: number; overlap: number },
