@@ -4,10 +4,16 @@ import {
   createEvidenceChunks,
   createEvidenceDocument,
   fetchAnalysisReport,
+  fetchAnalysisRuns,
   fetchRequirements,
   uploadEvidenceDocument,
 } from "./api";
-import type { AnalysisReport, EvidenceDocument, Requirement } from "./types";
+import type {
+  AnalysisReport,
+  AnalysisRunListItem,
+  EvidenceDocument,
+  Requirement,
+} from "./types";
 
 const defaultNotice = `Controller
 
@@ -40,7 +46,9 @@ function App() {
   const [overlap, setOverlap] = useState(1);
   const [topK, setTopK] = useState(5);
   const [report, setReport] = useState<AnalysisReport | null>(null);
+  const [history, setHistory] = useState<AnalysisRunListItem[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("Ready to check a notice.");
 
@@ -48,7 +56,21 @@ function App() {
     fetchRequirements()
       .then((items) => setRequirements(items))
       .catch((caught: Error) => setError(caught.message));
+    loadHistory();
   }, []);
+
+  async function loadHistory() {
+    setIsLoadingHistory(true);
+    try {
+      const runs = await fetchAnalysisRuns();
+      setHistory(runs);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Could not load history";
+      setError(message);
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }
 
   async function handleRunAnalysis(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,6 +101,7 @@ function App() {
       const storedReport = await fetchAnalysisReport(run.id);
       setReport(storedReport);
       setStatusMessage(`Completed analysis run ${run.id}.`);
+      await loadHistory();
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Unexpected error";
       setError(message);
@@ -96,6 +119,20 @@ function App() {
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     setSelectedFile(event.target.files?.[0] ?? null);
+  }
+
+  async function openHistoricalReport(runId: string) {
+    setError(null);
+    setStatusMessage("Loading stored historical report...");
+    try {
+      const storedReport = await fetchAnalysisReport(runId);
+      setReport(storedReport);
+      setStatusMessage(`Loaded stored analysis run ${runId}.`);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Could not load report";
+      setError(message);
+      setStatusMessage("Could not load stored report.");
+    }
   }
 
   const canRun =
@@ -253,11 +290,71 @@ function App() {
           <button disabled={!canRun} type="submit">
             {isRunning ? "Running local analysis..." : "Run Analysis"}
           </button>
+
+          <HistoryPanel
+            activeRunId={report?.analysis_run_id ?? null}
+            history={history}
+            isLoading={isLoadingHistory}
+            onRefresh={loadHistory}
+            onSelect={openHistoricalReport}
+          />
         </section>
       </form>
 
       {report ? <ReportView report={report} /> : null}
     </main>
+  );
+}
+
+function HistoryPanel({
+  activeRunId,
+  history,
+  isLoading,
+  onRefresh,
+  onSelect,
+}: {
+  activeRunId: string | null;
+  history: AnalysisRunListItem[];
+  isLoading: boolean;
+  onRefresh: () => void;
+  onSelect: (runId: string) => void;
+}) {
+  return (
+    <section className="history-panel">
+      <div className="history-header">
+        <div>
+          <h3>Analysis History</h3>
+          <p>Reopen stored reports without rerunning the LLM.</p>
+        </div>
+        <button disabled={isLoading} onClick={onRefresh} type="button">
+          {isLoading ? "Refreshing..." : "Refresh"}
+        </button>
+      </div>
+
+      {history.length === 0 ? (
+        <p className="muted">No analysis runs stored yet.</p>
+      ) : (
+        <div className="history-list">
+          {history.map((run) => (
+            <button
+              className={run.id === activeRunId ? "history-item active" : "history-item"}
+              key={run.id}
+              onClick={() => onSelect(run.id)}
+              type="button"
+            >
+              <span>
+                <strong>{run.evidence_document_title}</strong>
+                <small>{formatDateTime(run.created_at)}</small>
+              </span>
+              <span>
+                <em>{run.status}</em>
+                <small>{run.requirement_codes.length} requirements</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -299,6 +396,13 @@ function formatFileSize(bytes: number): string {
     return `${(bytes / 1024).toFixed(1)} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDateTime(value: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
 }
 
 function ReportView({ report }: { report: AnalysisReport }) {

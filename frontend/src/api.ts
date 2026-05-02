@@ -1,4 +1,10 @@
-import type { AnalysisReport, AnalysisRun, EvidenceDocument, Requirement } from "./types";
+import type {
+  AnalysisReport,
+  AnalysisRun,
+  AnalysisRunListItem,
+  EvidenceDocument,
+  Requirement,
+} from "./types";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
@@ -79,6 +85,13 @@ export async function createAnalysisRun(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function fetchAnalysisRuns(limit = 25): Promise<AnalysisRunListItem[]> {
+  const body = await request<{ items: AnalysisRunListItem[]; count: number }>(
+    `/analysis-runs?limit=${limit}`,
+  );
+  return body.items;
 }
 
 export async function fetchAnalysisReport(runId: string): Promise<AnalysisReport> {

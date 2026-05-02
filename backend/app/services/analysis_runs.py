@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
@@ -12,6 +12,7 @@ from app.db.models import (
     RetrievalResultModel,
 )
 from app.schemas.analysis_run import (
+    AnalysisRunListItemResponse,
     AnalysisRunResponse,
     AnalysisRunResultResponse,
     StoredJudgmentCitationResponse,
@@ -165,6 +166,16 @@ def get_analysis_run(db: Session, run_id: UUID) -> AnalysisRunModel | None:
     return db.scalars(statement).first()
 
 
+def list_analysis_runs(db: Session, *, limit: int = 25) -> list[AnalysisRunModel]:
+    statement = (
+        select(AnalysisRunModel)
+        .options(selectinload(AnalysisRunModel.evidence_document))
+        .order_by(desc(AnalysisRunModel.created_at))
+        .limit(limit)
+    )
+    return list(db.scalars(statement))
+
+
 def to_analysis_run_response(run: AnalysisRunModel) -> AnalysisRunResponse:
     return AnalysisRunResponse(
         id=run.id,
@@ -178,6 +189,14 @@ def to_analysis_run_response(run: AnalysisRunModel) -> AnalysisRunResponse:
         error_message=run.error_message,
         created_at=run.created_at,
         completed_at=run.completed_at,
+    )
+
+
+def to_analysis_run_list_item_response(run: AnalysisRunModel) -> AnalysisRunListItemResponse:
+    base = to_analysis_run_response(run).model_dump()
+    return AnalysisRunListItemResponse(
+        **base,
+        evidence_document_title=run.evidence_document.title,
     )
 
 

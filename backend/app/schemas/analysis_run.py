@@ -61,6 +61,15 @@ class AnalysisRunResponse(BaseModel):
     completed_at: datetime | None
 
 
+class AnalysisRunListItemResponse(AnalysisRunResponse):
+    evidence_document_title: str
+
+
+class AnalysisRunListResponse(BaseModel):
+    items: list[AnalysisRunListItemResponse]
+    count: int
+
+
 class AnalysisRunResultResponse(AnalysisRunResponse):
     retrieval_results: list[StoredRetrievalResultResponse]
     judgments: list[StoredJudgmentResponse]

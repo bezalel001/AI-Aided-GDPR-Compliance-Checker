@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.schemas.analysis_run import (
     AnalysisRunCreateRequest,
+    AnalysisRunListResponse,
     AnalysisRunResponse,
     AnalysisRunResultResponse,
 )
@@ -14,6 +15,8 @@ from app.services.analysis_runs import (
     AnalysisRunError,
     create_analysis_run,
     get_analysis_run,
+    list_analysis_runs,
+    to_analysis_run_list_item_response,
     to_analysis_run_response,
     to_analysis_run_result_response,
 )
@@ -48,6 +51,17 @@ def start_analysis_run(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     return to_analysis_run_response(run)
+
+
+@router.get("", response_model=AnalysisRunListResponse)
+def retrieve_analysis_runs(
+    limit: int = 25,
+    db: Session = Depends(get_db),
+) -> AnalysisRunListResponse:
+    bounded_limit = max(1, min(limit, 100))
+    runs = list_analysis_runs(db, limit=bounded_limit)
+    items = [to_analysis_run_list_item_response(run) for run in runs]
+    return AnalysisRunListResponse(items=items, count=len(items))
 
 
 @router.get("/{run_id}", response_model=AnalysisRunResponse)

@@ -34,6 +34,10 @@ export type AnalysisRun = {
   completed_at: string | null;
 };
 
+export type AnalysisRunListItem = AnalysisRun & {
+  evidence_document_title: string;
+};
+
 export type VerdictSummary = {
   supported: number;
   partially_supported: number;

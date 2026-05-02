@@ -136,6 +136,43 @@ def test_retrieve_analysis_run_returns_metadata(client: TestClient) -> None:
     assert body["completed_at"] is not None
 
 
+def test_list_analysis_runs_returns_history_items(client: TestClient) -> None:
+    evidence_document = create_chunked_evidence_document(client)
+    set_judge_client_override(
+        FakeJudgeClient(
+            """
+            {
+              "verdict": "unclear",
+              "evidence_chunk_ids": [],
+              "explanation": "The retrieved chunks are not sufficient.",
+              "missing_info": ["Add retention criteria."],
+              "confidence": 0.4
+            }
+            """
+        )
+    )
+
+    try:
+        created = client.post(
+            "/api/v1/analysis-runs",
+            json={
+                "evidence_document_id": evidence_document["id"],
+                "requirement_codes": ["A13-11"],
+                "top_k": 1,
+            },
+        ).json()
+    finally:
+        set_judge_client_override(None)
+
+    response = client.get("/api/v1/analysis-runs")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["count"] == 1
+    assert body["items"][0]["id"] == created["id"]
+    assert body["items"][0]["evidence_document_title"] == "Example Notice"
+
+
 def test_create_analysis_run_returns_404_for_unknown_requirement(client: TestClient) -> None:
     evidence_document = create_chunked_evidence_document(client)
 
