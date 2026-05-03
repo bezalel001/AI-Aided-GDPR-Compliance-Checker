@@ -20,7 +20,7 @@ from app.schemas.analysis_run import (
     StoredRetrievalResultResponse,
 )
 from app.schemas.requirement import Requirement
-from app.services.embeddings import HashingEmbeddingModel
+from app.services.embeddings import get_embedding_model
 from app.services.judging import JudgeError, execute_judge
 from app.services.ollama import OllamaError
 from app.services.requirements import get_requirement_by_code, load_active_requirements
@@ -52,13 +52,14 @@ def create_analysis_run(
     top_k: int,
 ) -> AnalysisRunModel:
     requirements = resolve_requirements(requirement_codes)
+    embedding_model = get_embedding_model()
     run = AnalysisRunModel(
         id=uuid4(),
         evidence_document_id=evidence_document_id,
         status="running",
         requirement_codes=[requirement.code for requirement in requirements],
         top_k=top_k,
-        embedding_model=HashingEmbeddingModel.name,
+        embedding_model=embedding_model.name,
         llm_model=settings.ollama_model,
         prompt_version=settings.judge_prompt_version,
     )
@@ -73,6 +74,7 @@ def create_analysis_run(
                 evidence_document_id=evidence_document_id,
                 requirement=requirement,
                 top_k=top_k,
+                embedding_model=embedding_model,
             )
             _store_retrieval_results(db, run.id, retrieval_result.chunks, requirement.code)
 

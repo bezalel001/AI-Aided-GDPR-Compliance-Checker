@@ -30,6 +30,16 @@ ollama serve
 ollama pull gemma2:2b
 ```
 
+Semantic retrieval uses a local sentence-transformer model by default:
+
+```bash
+COMPLIANCE_CHECKER_EMBEDDING_BACKEND=sentence_transformers
+COMPLIANCE_CHECKER_SENTENCE_TRANSFORMER_MODEL=sentence-transformers/all-MiniLM-L6-v2
+```
+
+The first run may download the embedding model. For offline-only use after the model is cached,
+set `COMPLIANCE_CHECKER_SENTENCE_TRANSFORMER_LOCAL_FILES_ONLY=true`.
+
 Health check:
 
 ```bash

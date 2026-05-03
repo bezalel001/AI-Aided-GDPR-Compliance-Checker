@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     ollama_model: str = "gemma2:2b"
     ollama_timeout_seconds: float = 300.0
     judge_prompt_version: str = "judge_v1"
+    embedding_backend: str = "sentence_transformers"
+    sentence_transformer_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    sentence_transformer_local_files_only: bool = False
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
     model_config = SettingsConfigDict(

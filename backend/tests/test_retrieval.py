@@ -1,6 +1,15 @@
+import sys
+from types import SimpleNamespace
+
 from fastapi.testclient import TestClient
 
-from app.services.embeddings import HashingEmbeddingModel, cosine_similarity
+from app.services.embeddings import (
+    HashingEmbeddingModel,
+    SentenceTransformerEmbeddingModel,
+    cosine_similarity,
+    get_embedding_model,
+    set_embedding_model_override,
+)
 
 
 def create_chunked_evidence_document(client: TestClient) -> dict:
@@ -40,6 +49,55 @@ def test_hashing_embedding_model_gives_related_text_higher_similarity() -> None:
     )
 
     assert cosine_similarity(retention, related) > cosine_similarity(retention, unrelated)
+
+
+def test_sentence_transformer_embedding_model_uses_local_encoder(monkeypatch) -> None:
+    class FakeSentenceTransformer:
+        def __init__(self, model_name, *, local_files_only) -> None:
+            self.model_name = model_name
+            self.local_files_only = local_files_only
+
+        def encode(self, texts, **kwargs):
+            assert kwargs["normalize_embeddings"] is True
+            return FakeEmbeddings([[1.0, 0.0], [0.0, 1.0]][: len(texts)])
+
+    class FakeEmbeddings:
+        def __init__(self, rows) -> None:
+            self.rows = rows
+
+        def __iter__(self):
+            return iter([FakeEmbedding(row) for row in self.rows])
+
+    class FakeEmbedding:
+        def __init__(self, row) -> None:
+            self.row = row
+
+        def astype(self, _type):
+            return self
+
+        def tolist(self):
+            return self.row
+
+    monkeypatch.setitem(
+        sys.modules,
+        "sentence_transformers",
+        SimpleNamespace(SentenceTransformer=FakeSentenceTransformer),
+    )
+
+    model = SentenceTransformerEmbeddingModel("example-local-model", local_files_only=True)
+
+    assert model.name == "sentence-transformers:example-local-model"
+    assert model.embed_texts(["one", "two"]) == [[1.0, 0.0], [0.0, 1.0]]
+
+
+def test_embedding_model_override_is_used() -> None:
+    model = HashingEmbeddingModel(dimensions=8)
+    set_embedding_model_override(model)
+
+    try:
+        assert get_embedding_model() is model
+    finally:
+        set_embedding_model_override(None)
 
 
 def test_retrieve_for_requirement_endpoint_returns_top_ranked_chunks(

@@ -9,11 +9,13 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import create_app
+from app.services.embeddings import HashingEmbeddingModel, set_embedding_model_override
 from app.services.evidence_documents import clear_evidence_documents
 
 
 @pytest.fixture
 def client() -> Generator[TestClient]:
+    set_embedding_model_override(HashingEmbeddingModel())
     engine = create_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -38,3 +40,4 @@ def client() -> Generator[TestClient]:
         yield test_client
 
     app.dependency_overrides.clear()
+    set_embedding_model_override(None)

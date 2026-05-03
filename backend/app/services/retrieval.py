@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.schemas.requirement import Requirement
 from app.schemas.retrieval import RequirementRetrievalResult, RetrievedEvidenceChunk
-from app.services.embeddings import EmbeddingModel, HashingEmbeddingModel, cosine_similarity
+from app.services.embeddings import EmbeddingModel, cosine_similarity, get_embedding_model
 from app.services.evidence_chunks import get_chunk_paragraph_ids, list_evidence_chunks
 from app.services.evidence_documents import get_evidence_document
 
@@ -40,7 +40,7 @@ def retrieve_chunks_for_requirement(
     if not chunks:
         raise RetrievalError("Evidence document has no chunks. Create chunks before retrieval.")
 
-    model = embedding_model or HashingEmbeddingModel()
+    model = embedding_model or get_embedding_model()
     query_text = build_requirement_query(requirement)
     embeddings = model.embed_texts([query_text, *[chunk.text for chunk in chunks]])
     query_embedding = embeddings[0]
