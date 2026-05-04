@@ -1,0 +1,73 @@
+{
+  "name": "gdpr_transparency_eval_v1",
+  "description": "Small labeled dataset for GDPR Articles 12-14 transparency checker evaluation.",
+  "chunk_size": 2,
+  "overlap": 0,
+  "top_k": 2,
+  "documents": [
+    {
+      "id": "exampleco_notice",
+      "title": "ExampleCo Privacy Notice",
+      "text": "Who we are\n\nExampleCo GmbH is the controller for this service. You can contact us at privacy@example.com.\n\nWhy we use data\n\nWe process account data to create your account, provide the service, and answer support requests.\n\nRetention\n\nWe keep account records for 24 months after account closure.\n\nYour rights\n\nYou can request access, correction, deletion, restriction, portability, and object to processing by emailing privacy@example.com.\n\nSharing\n\nWe share personal data with hosting providers and payment processors that support the service.",
+      "labels": [
+        {
+          "requirement_code": "A13-01",
+          "expected_verdict": "supported",
+          "expected_evidence_chunk_ids": ["c0001"]
+        },
+        {
+          "requirement_code": "A13-02",
+          "expected_verdict": "supported",
+          "expected_evidence_chunk_ids": ["c0002"]
+        },
+        {
+          "requirement_code": "A13-11",
+          "expected_verdict": "supported",
+          "expected_evidence_chunk_ids": ["c0003"]
+        },
+        {
+          "requirement_code": "A13-12",
+          "expected_verdict": "supported",
+          "expected_evidence_chunk_ids": ["c0004"]
+        },
+        {
+          "requirement_code": "A13-09",
+          "expected_verdict": "not_supported",
+          "expected_evidence_chunk_ids": []
+        }
+      ]
+    },
+    {
+      "id": "partialco_notice",
+      "title": "PartialCo Privacy Notice",
+      "text": "About PartialCo\n\nPartialCo Ltd provides analytics software and can be contacted through hello@partial.example.\n\nService use\n\nWe use your email address to send product updates and maintain your subscription.\n\nData sharing\n\nWe may share data with selected partners when necessary for business operations.\n\nInternational transfers\n\nSome providers may process data outside the European Economic Area.\n\nQuestions\n\nContact us if you have privacy questions.",
+      "labels": [
+        {
+          "requirement_code": "A13-01",
+          "expected_verdict": "partially_supported",
+          "expected_evidence_chunk_ids": ["c0001"]
+        },
+        {
+          "requirement_code": "A13-11",
+          "expected_verdict": "not_supported",
+          "expected_evidence_chunk_ids": []
+        },
+        {
+          "requirement_code": "A13-05",
+          "expected_verdict": "partially_supported",
+          "expected_evidence_chunk_ids": ["c0003"]
+        },
+        {
+          "requirement_code": "A13-06",
+          "expected_verdict": "partially_supported",
+          "expected_evidence_chunk_ids": ["c0004"]
+        },
+        {
+          "requirement_code": "A13-12",
+          "expected_verdict": "not_supported",
+          "expected_evidence_chunk_ids": []
+        }
+      ]
+    }
+  ]
+}

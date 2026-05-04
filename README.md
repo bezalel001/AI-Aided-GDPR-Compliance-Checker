@@ -70,6 +70,20 @@ uv run pytest
 uv run ruff check .
 ```
 
+Run the evaluation baseline:
+
+```bash
+cd backend
+uv run python scripts/run_evaluation.py
+```
+
+The default evaluation uses deterministic hashing embeddings and a heuristic judge for a fast
+baseline. To evaluate the configured sentence-transformer embeddings and Ollama judge:
+
+```bash
+uv run python scripts/run_evaluation.py --embedding configured --judge ollama
+```
+
 ## Frontend
 
 Install the React app dependencies:
