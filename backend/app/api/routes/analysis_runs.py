@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -16,14 +16,12 @@ from app.services.analysis_runs import (
     create_analysis_run,
     get_analysis_run,
     list_analysis_runs,
+    process_analysis_run_safely,
     to_analysis_run_list_item_response,
     to_analysis_run_response,
     to_analysis_run_result_response,
 )
-from app.services.judging import JudgeError
-from app.services.ollama import OllamaError
 from app.services.reports import build_analysis_report
-from app.services.retrieval import RetrievalError
 
 router = APIRouter(prefix="/analysis-runs", tags=["analysis_runs"])
 
@@ -31,6 +29,7 @@ router = APIRouter(prefix="/analysis-runs", tags=["analysis_runs"])
 @router.post("", response_model=AnalysisRunResponse, status_code=status.HTTP_201_CREATED)
 def start_analysis_run(
     payload: AnalysisRunCreateRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> AnalysisRunResponse:
     try:
@@ -42,13 +41,8 @@ def start_analysis_run(
         )
     except AnalysisRunError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except RetrievalError as exc:
-        status_code = 404 if str(exc) == "Evidence document not found" else 422
-        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
-    except OllamaError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except JudgeError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    background_tasks.add_task(process_analysis_run_safely, db, run.id)
 
     return to_analysis_run_response(run)
 
@@ -83,6 +77,8 @@ def retrieve_analysis_run_results(
     run = get_analysis_run(db, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="Analysis run not found")
+    if run.status != "completed":
+        raise HTTPException(status_code=409, detail="Analysis run has not completed")
     return to_analysis_run_result_response(run)
 
 
@@ -94,4 +90,6 @@ def retrieve_analysis_report(
     run = get_analysis_run(db, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="Analysis run not found")
+    if run.status != "completed":
+        raise HTTPException(status_code=409, detail="Analysis run has not completed")
     return build_analysis_report(run)

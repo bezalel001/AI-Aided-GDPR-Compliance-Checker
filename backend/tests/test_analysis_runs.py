@@ -1,5 +1,9 @@
+from uuid import UUID
+
 from fastapi.testclient import TestClient
 
+from app.db.session import get_db
+from app.services.analysis_runs import create_analysis_run
 from app.services.judging import set_judge_client_override
 
 
@@ -83,10 +87,14 @@ def test_create_analysis_run_stores_judgment_and_retrieval_results(
 
     assert response.status_code == 201
     run = response.json()
-    assert run["status"] == "completed"
+    assert run["status"] == "queued"
     assert run["requirement_codes"] == ["A13-11"]
     assert run["top_k"] == 2
     assert run["llm_model"] == "gemma2:2b"
+
+    metadata_response = client.get(f"/api/v1/analysis-runs/{run['id']}")
+    assert metadata_response.status_code == 200
+    assert metadata_response.json()["status"] == "completed"
 
     results_response = client.get(f"/api/v1/analysis-runs/{run['id']}/results")
     assert results_response.status_code == 200
@@ -188,6 +196,26 @@ def test_create_analysis_run_returns_404_for_unknown_requirement(client: TestCli
     assert response.status_code == 404
 
 
+def test_report_returns_409_until_background_analysis_completes(client: TestClient) -> None:
+    evidence_document = create_chunked_evidence_document(client)
+    db = next(client.app.dependency_overrides[get_db]())
+    try:
+        run = create_analysis_run(
+            db,
+            evidence_document_id=UUID(evidence_document["id"]),
+            requirement_codes=["A13-11"],
+            top_k=1,
+        )
+        run_id = str(run.id)
+    finally:
+        db.close()
+
+    response = client.get(f"/api/v1/analysis-runs/{run_id}/report")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Analysis run has not completed"
+
+
 def test_create_analysis_run_persists_failed_status_when_judge_fails(
     client: TestClient,
 ) -> None:
@@ -206,4 +234,11 @@ def test_create_analysis_run_persists_failed_status_when_judge_fails(
     finally:
         set_judge_client_override(None)
 
-    assert response.status_code == 422
+    assert response.status_code == 201
+    run = response.json()
+
+    status_response = client.get(f"/api/v1/analysis-runs/{run['id']}")
+    assert status_response.status_code == 200
+    body = status_response.json()
+    assert body["status"] == "failed"
+    assert "unknown evidence chunks" in body["error_message"]

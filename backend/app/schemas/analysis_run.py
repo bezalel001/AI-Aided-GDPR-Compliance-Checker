@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 
 class AnalysisRunStatus(StrEnum):
+    queued = "queued"
     running = "running"
     completed = "completed"
     failed = "failed"

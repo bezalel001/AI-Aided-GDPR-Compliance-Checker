@@ -56,7 +56,7 @@ def create_analysis_run(
     run = AnalysisRunModel(
         id=uuid4(),
         evidence_document_id=evidence_document_id,
-        status="running",
+        status="queued",
         requirement_codes=[requirement.code for requirement in requirements],
         top_k=top_k,
         embedding_model=embedding_model.name,
@@ -66,14 +66,27 @@ def create_analysis_run(
     db.add(run)
     db.commit()
     db.refresh(run)
+    return run
 
+
+def process_analysis_run(db: Session, run_id: UUID) -> AnalysisRunModel:
+    run = get_analysis_run(db, run_id)
+    if run is None:
+        raise AnalysisRunError(f"Analysis run not found: {run_id}")
+
+    requirements = resolve_requirements(run.requirement_codes)
+    embedding_model = get_embedding_model()
+    run.status = "running"
+    run.error_message = None
+    db.commit()
+    db.refresh(run)
     try:
         for requirement in requirements:
             retrieval_result = retrieve_chunks_for_requirement(
                 db,
-                evidence_document_id=evidence_document_id,
+                evidence_document_id=run.evidence_document_id,
                 requirement=requirement,
-                top_k=top_k,
+                top_k=run.top_k,
                 embedding_model=embedding_model,
             )
             _store_retrieval_results(db, run.id, retrieval_result.chunks, requirement.code)
@@ -101,6 +114,14 @@ def create_analysis_run(
         raise
 
     return get_analysis_run(db, run.id) or run
+
+
+def process_analysis_run_safely(db: Session, run_id: UUID) -> None:
+    try:
+        process_analysis_run(db, run_id)
+    except (RetrievalError, JudgeError, OllamaError, AnalysisRunError):
+        # The run itself stores the failure status and error message.
+        return
 
 
 def _store_retrieval_results(db, run_id, chunks, requirement_code: str) -> None:
