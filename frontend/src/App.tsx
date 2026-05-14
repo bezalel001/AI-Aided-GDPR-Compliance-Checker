@@ -3,6 +3,7 @@ import {
   createAnalysisRun,
   createEvidenceChunks,
   createEvidenceDocument,
+  fetchAnalysisRun,
   fetchAnalysisReport,
   fetchAnalysisRuns,
   fetchRequirements,
@@ -11,6 +12,7 @@ import {
 import { buildReportMarkdown, downloadMarkdown, formatVerdict } from "./reportExport";
 import type {
   AnalysisReport,
+  AnalysisRun,
   AnalysisRunListItem,
   EvidenceDocument,
   Requirement,
@@ -91,17 +93,25 @@ function App() {
       setStatusMessage("Creating evidence chunks...");
       await createEvidenceChunks(document.id, { chunk_size: chunkSize, overlap });
 
-      setStatusMessage("Running retrieval and local LLM judging...");
+      setStatusMessage("Queueing background analysis...");
       const run = await createAnalysisRun({
         evidence_document_id: document.id,
         requirement_codes: selectedCodes,
         top_k: topK,
       });
 
+      setStatusMessage("Analysis queued. Waiting for local processing...");
+      const completedRun = await waitForAnalysisCompletion(run.id, (status) => {
+        setStatusMessage(`Analysis ${status}. Waiting for completion...`);
+      });
+      if (completedRun.status === "failed") {
+        throw new Error(completedRun.error_message ?? "Analysis failed.");
+      }
+
       setStatusMessage("Loading stored report...");
-      const storedReport = await fetchAnalysisReport(run.id);
+      const storedReport = await fetchAnalysisReport(completedRun.id);
       setReport(storedReport);
-      setStatusMessage(`Completed analysis run ${run.id}.`);
+      setStatusMessage(`Completed analysis run ${completedRun.id}.`);
       await loadHistory();
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Unexpected error";
@@ -126,6 +136,12 @@ function App() {
     setError(null);
     setStatusMessage("Loading stored historical report...");
     try {
+      const run = await fetchAnalysisRun(runId);
+      if (run.status !== "completed") {
+        setStatusMessage(`Stored analysis is ${run.status}. Report is not ready yet.`);
+        await loadHistory();
+        return;
+      }
       const storedReport = await fetchAnalysisReport(runId);
       setReport(storedReport);
       setStatusMessage(`Loaded stored analysis run ${runId}.`);
@@ -305,6 +321,26 @@ function App() {
       {report ? <ReportView report={report} /> : null}
     </main>
   );
+}
+
+async function waitForAnalysisCompletion(
+  runId: string,
+  onStatus: (status: string) => void,
+): Promise<AnalysisRun> {
+  const maxAttempts = 240;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const run = await fetchAnalysisRun(runId);
+    if (run.status === "completed" || run.status === "failed") {
+      return run;
+    }
+    onStatus(run.status);
+    await delay(1500);
+  }
+  throw new Error("Analysis did not complete before the polling timeout.");
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
 function HistoryPanel({

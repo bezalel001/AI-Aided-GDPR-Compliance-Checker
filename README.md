@@ -59,8 +59,13 @@ curl -X POST http://localhost:8000/api/v1/analysis-runs \
   -H "Content-Type: application/json" \
   -d '{"evidence_document_id": "{evidence_document_id}", "requirement_codes": ["A13-11"], "top_k": 3}'
 curl http://localhost:8000/api/v1/analysis-runs
+curl http://localhost:8000/api/v1/analysis-runs/{analysis_run_id}
 curl http://localhost:8000/api/v1/analysis-runs/{analysis_run_id}/report
 ```
+
+Analysis runs are executed in the background. The `POST /analysis-runs` response returns a queued
+run immediately; poll `GET /analysis-runs/{analysis_run_id}` until the status is `completed` or
+`failed`, then fetch the report.
 
 Run backend checks:
 

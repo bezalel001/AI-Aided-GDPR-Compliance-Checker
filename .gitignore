@@ -1,6 +1,7 @@
 # Python-generated files
 __pycache__/
 *.py[oc]
+.DS_Store
 build/
 dist/
 wheels/
@@ -23,3 +24,4 @@ frontend/vite.config.js
 
 # Generated local outputs
 backend/tmp/
+tmp/

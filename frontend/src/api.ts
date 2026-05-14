@@ -94,6 +94,10 @@ export async function fetchAnalysisRuns(limit = 25): Promise<AnalysisRunListItem
   return body.items;
 }
 
+export async function fetchAnalysisRun(runId: string): Promise<AnalysisRun> {
+  return request<AnalysisRun>(`/analysis-runs/${runId}`);
+}
+
 export async function fetchAnalysisReport(runId: string): Promise<AnalysisReport> {
   return request<AnalysisReport>(`/analysis-runs/${runId}/report`);
 }
